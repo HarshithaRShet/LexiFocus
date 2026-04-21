@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "theme": { "type": "string", "enum": ["calm", "midnight", "warm", "high-contrast", "cream", "light-blue", "pastel-pink"] },
+            "fontSize": { "type": "string", "enum": ["base", "lg", "xl", "2xl"] },
+            "fontFamily": { "type": "string", "enum": ["sans", "serif", "dyslexic", "arial", "verdana", "open-dyslexic"] },
+            "lineSpacing": { "type": "string", "enum": ["relaxed", "loose", "extra-loose"] },
+            "ttsRate": { "type": "number" },
+            "ttsPitch": { "type": "number" },
+            "distractionFreeMode": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Note": {
+      "title": "Note",
+      "description": "User's study notes or saved text",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and settings"
+    },
+    "/notes/{noteId}": {
+      "schema": "Note",
+      "description": "User notes"
+    }
+  }
+}

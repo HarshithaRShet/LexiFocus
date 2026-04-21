@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.name is string && data.name.size() <= 100 &&
+             data.preferences is map &&
+             data.preferences.theme in ['calm', 'midnight', 'warm', 'high-contrast', 'cream', 'light-blue', 'pastel-pink'] &&
+             data.preferences.fontSize in ['base', 'lg', 'xl', '2xl'] &&
+             data.preferences.fontFamily in ['sans', 'serif', 'dyslexic', 'arial', 'verdana', 'open-dyslexic'] &&
+             data.preferences.lineSpacing in ['relaxed', 'loose', 'extra-loose'] &&
+             data.preferences.ttsRate is number && data.preferences.ttsRate >= 0.1 && data.preferences.ttsRate <= 4.0 &&
+             data.preferences.ttsPitch is number && data.preferences.ttsPitch >= 0 && data.preferences.ttsPitch <= 2.0 &&
+             data.preferences.distractionFreeMode is bool;
+    }
+
+    function isValidNote(data) {
+      return data.userId == request.auth.uid &&
+             data.title is string && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 100000;
+    }
+
+    // --- Match Blocks ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && 
+                      isValidUser(incoming()) && 
+                      incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && 
+                      isValidUser(incoming()) &&
+                      incoming().createdAt == existing().createdAt;
+    }
+
+    match /notes/{noteId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && 
+                      isValidNote(incoming()) && 
+                      incoming().createdAt == request.time;
+      allow update: if isOwner(resource.data.userId) && 
+                      isValidNote(incoming()) &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().userId == existing().userId;
+      allow delete: if isOwner(resource.data.userId);
+    }
+  }
+}
